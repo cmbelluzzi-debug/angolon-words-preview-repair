@@ -469,15 +469,12 @@ function alphabetLesson() {
   show(`<button class="back" onclick="miniLessons()">‹ ${textFor(i18n('Mini Lessons','Minileckék'))}</button>${languageSwitch('alphabetLesson')}<p class="eyebrow">${textFor(i18n('Listen and repeat','Hallgasd meg és ismételd'))}</p><h2>${textFor(i18n('The English Alphabet','Az angol ábécé'))}</h2><p class="lead">${textFor(i18n('Tap a letter to hear its English name.','Koppints egy betűre, hogy halld az angol nevét.'))}</p><div class="alphabet-grid" aria-label="English alphabet">${letters.map(letter => `<button onclick="speakLetter('${letter}')" aria-label="Hear letter ${letter}">${letter}</button>`).join('')}</div><div id="alphabet-current" class="alphabet-current" aria-live="polite">${textFor(i18n('Choose a letter.','Válassz egy betűt.'))}</div>`, 'English Alphabet');
 }
 
-/* V5.7: plays the approved letter-name clips (assets/audio/letters/A-Z.mp3, same files as the AngolOn site library). No browser speech. */
-let letterAudio = null;
 function speakLetter(letter) {
-  const status = $('#alphabet-current'); const L = String(letter || '').trim().toUpperCase();
-  if (letterAudio) { try { letterAudio.pause(); } catch (e) {} letterAudio = null; }
-  if (!/^[A-Z]$/.test(L)) return;
-  status.innerHTML = `<strong>${letter}</strong> · ${textFor(i18n('Listen and repeat.','Hallgasd meg és ismételd.'))}`;
-  letterAudio = new Audio('assets/audio/letters/' + L + '.mp3');
-  letterAudio.play().catch(() => { status.textContent = textFor(i18n('Audio coming soon','Hang hamarosan')); });
+  const status = $('#alphabet-current');
+  if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) { status.textContent = textFor(i18n('Speech is not available in this browser.','A beszédhang nem érhető el ebben a böngészőben.')); return; }
+  const utterance = new SpeechSynthesisUtterance(letter); utterance.lang = 'en-US'; utterance.rate = .72; utterance.pitch = 1.05;
+  const voice = speechSynthesis.getVoices().find(item => /^en[-_]/i.test(item.lang)); if (voice) utterance.voice = voice;
+  speechSynthesis.cancel(); speechSynthesis.speak(utterance); status.innerHTML = `<strong>${letter}</strong> · ${textFor(i18n('Listen and repeat.','Hallgasd meg és ismételd.'))}`;
 }
 function startLesson(id) {
   const lesson = LESSONS.find(x => x.id === id); if (!lesson) return miniLessons();
